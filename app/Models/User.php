@@ -2,48 +2,61 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    public const ROLE_KARYAWAN = 'karyawan';
+    public const ROLE_ATASAN   = 'atasan';
+    public const ROLE_PGA      = 'pga';
+
     protected $fillable = [
         'name',
         'email',
+        'nip',
         'password',
+        'role',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password'          => 'hashed',
         ];
+    }
+
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    /** Nama route dashboard sesuai role. */
+    public function dashboardRoute(): string
+    {
+        return match ($this->role) {
+            self::ROLE_PGA    => 'pga.dashboard',
+            self::ROLE_ATASAN => 'atasan.dashboard',
+            default           => 'karyawan.dashboard',
+        };
+    }
+
+    /** Label peran untuk ditampilkan di antarmuka. */
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_PGA    => 'Admin PGA',
+            self::ROLE_ATASAN => 'Atasan Pemohon',
+            default           => 'Peminjam',
+        };
     }
 }
