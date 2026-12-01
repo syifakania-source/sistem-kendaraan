@@ -1,15 +1,16 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Support\ArmadaStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Halaman awal
+// Halaman awal (landing page untuk tamu, dashboard sesuai role untuk yang sudah login)
 Route::get('/', fn () => Auth::check()
     ? redirect()->route('beranda')
-    : redirect()->route('login'));
+    : view('landing', ['stats' => ArmadaStats::ringkasan()]))->name('landing');
 
 // ---------- Tamu ----------
 Route::middleware('guest')->group(function () {
@@ -17,7 +18,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.process');
 
-    // Peminjam (tujuan QR Code): cukup NIP
+    // Peminjam (tujuan QR Code): Cukup NIP
     Route::get('/masuk', [AuthController::class, 'showMasuk'])->name('masuk');
     Route::post('/masuk', [AuthController::class, 'masuk'])->name('masuk.process');
 });
@@ -123,7 +124,7 @@ Route::middleware('auth')->group(function () {
                     'catatan'         => 'nullable|string|max:255',
                 ]);
 
-                // TODO: simpan ke database
+                // TODO: simpan ke Database
 
                 $labelKondisi = match ($data['kondisi']) {
                     'lecet' => 'Lecet Ringan',
