@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Peminjam\PengajuanController;
 use App\Http\Controllers\Pga\KendaraanController;
+use App\Http\Controllers\Pga\PeminjamanController;
+use App\Http\Controllers\Pga\PenggunaController;
 use App\Support\ArmadaStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,74 +53,10 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/dashboard', fn () => view('karyawan.dashboard'))->name('dashboard');
 
-            Route::get('/peminjaman', fn () => view('karyawan.peminjaman-create'))
-                ->name('peminjaman');
-
-            Route::get('/peminjaman/ajukan', fn () => view('karyawan.peminjaman-create'))
-                ->name('peminjaman.create');
-
-            Route::post('/peminjaman/ajukan', function (Request $request) {
-                $data = $request->validate([
-                    'jenis'            => 'required|in:kendaraan,driver,keduanya',
-                    'nama'             => 'required|string|max:120',
-                    'nip'              => 'required|string|max:30',
-                    'unit_kerja'       => 'required|string|max:100',
-                    'telepon'          => 'required|string|max:30',
-                    'email'            => 'required|email|max:120',
-                    'waktu_berangkat'  => 'required|date',
-                    'waktu_kembali'    => 'required|date|after:waktu_berangkat',
-                    'kendaraan'        => 'required_if:jenis,kendaraan,keduanya|nullable|string|max:120',
-                    'driver'           => 'required_if:jenis,driver,keduanya|nullable|string|max:120',
-                    'lokasi'           => 'required|string|max:150',
-                    'keperluan'        => 'required|string|max:500',
-                    'persetujuan_data' => 'accepted',
-                ]);
-
-                // TODO: simpan pengajuan ke database & cek bentrok jadwal
-
-                $jenisInfo = match ($data['jenis']) {
-                    'driver'   => ['icon' => 'bi-person-badge',   'label' => 'Driver saja'],
-                    'keduanya' => ['icon' => 'bi-car-front-fill', 'label' => 'Kendaraan dan driver'],
-                    default    => ['icon' => 'bi-car-front',      'label' => 'Kendaraan saja'],
-                };
-
-                $unitLabel = $data['jenis'] === 'driver'
-                    ? 'Kendaraan operasional'
-                    : ($data['kendaraan'] ?? '-');
-
-                $driverLabel = $data['jenis'] === 'kendaraan'
-                    ? 'Tanpa driver'
-                    : 'Driver: ' . ($data['driver'] ?? '-');
-
-                $tglBerangkat = Carbon::parse($data['waktu_berangkat'])->locale('id');
-                $tglKembali   = Carbon::parse($data['waktu_kembali'])->locale('id');
-
-                $riwayatSession = session('pengajuan_saya', []);
-                array_unshift($riwayatSession, [
-                    'kode'        => 'PMJ-' . now()->format('Y') . '-' . random_int(1050, 9999),
-                    'jenis_icon'  => $jenisInfo['icon'],
-                    'jenis_label' => $jenisInfo['label'],
-                    'pemohon'     => $data['nama'],
-                    'nip_pemohon' => $data['nip'],
-                    'divisi'      => 'Divisi ' . $data['unit_kerja'],
-                    'unit'        => $unitLabel,
-                    'driver'      => $driverLabel,
-                    'berangkat'   => $tglBerangkat->translatedFormat('d M Y • H:i'),
-                    'kembali'     => 'Kembali ' . $tglKembali->translatedFormat('d M Y • H:i'),
-                    'tujuan'      => $data['lokasi'],
-                    'keperluan'   => $data['keperluan'],
-                    'status'      => 'Menunggu Atasan',
-                    'kategori'    => 'menunggu',
-                    'dot'         => 'bg-amber-500',
-                    'warna'       => 'bg-amber-50 text-amber-800 border-amber-200',
-                ]);
-                session(['pengajuan_saya' => $riwayatSession]);
-
-                return redirect()
-                    ->route('karyawan.peminjaman.create')
-                    ->with('tab', 'list')
-                    ->with('success', 'Pengajuan peminjaman berhasil dikirim dan masuk ke Daftar & Persetujuan.');
-            })->name('peminjaman.store');
+            // Form + daftar pengajuan (data dari database)
+            Route::get('/peminjaman', [PengajuanController::class, 'create'])->name('peminjaman');
+            Route::get('/peminjaman/ajukan', [PengajuanController::class, 'create'])->name('peminjaman.create');
+            Route::post('/peminjaman/ajukan', [PengajuanController::class, 'store'])->name('peminjaman.store');
 
             Route::get('/pengembalian', fn () => view('karyawan.pengembalian'))
                 ->name('pengembalian');
@@ -179,7 +118,7 @@ Route::middleware('auth')->group(function () {
         });
 
     // =====================================================
-    // PGA (Approval tahap 2, alokasi unit & driver, monitoring)
+    // PGA (Approval, alokasi unit & driver, administrasi)
     // =====================================================
     Route::middleware('role:pga')
         ->prefix('pga')->name('pga.')->group(function () {
@@ -188,12 +127,16 @@ Route::middleware('auth')->group(function () {
                 'stats' => ArmadaStats::ringkasan(),
             ]))->name('dashboard');
 
-            Route::get('/persetujuan', fn () => view('placeholder', ['title' => 'Persetujuan Tahap 2']))
-                ->name('persetujuan');
+            // ----- Peminjaman & Persetujuan -----
+            Route::get('/persetujuan', fn () => redirect()->route('pga.peminjaman.index'))->name('persetujuan');
 
-            // ----- Kendaraan & pemantauan armada (data dari Excel) -----
+            Route::get('/peminjaman', [PeminjamanController::class, 'index'])->name('peminjaman.index');
+            Route::get('/peminjaman/{peminjaman}', [PeminjamanController::class, 'show'])->name('peminjaman.show');
+            Route::post('/peminjaman/{peminjaman}/setujui', [PeminjamanController::class, 'setujui'])->name('peminjaman.setujui');
+            Route::post('/peminjaman/{peminjaman}/tolak', [PeminjamanController::class, 'tolak'])->name('peminjaman.tolak');
+
+            // ----- Kendaraan (data dari Excel) -----
             Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan');
-            Route::get('/monitoring', [KendaraanController::class, 'index'])->name('monitoring');
             Route::get('/kendaraan/download', [KendaraanController::class, 'download'])->name('kendaraan.download');
             Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
             Route::post('/kendaraan/import', [KendaraanController::class, 'import'])->name('kendaraan.import');
@@ -209,5 +152,12 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/laporan', fn () => view('placeholder', ['title' => 'Laporan']))
                 ->name('laporan');
+
+            // ----- Administrasi: Pengguna & Peran -----
+            Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna');
+            Route::post('/pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+            Route::put('/pengguna/{user}', [PenggunaController::class, 'update'])->name('pengguna.update');
+            Route::patch('/pengguna/{user}/status', [PenggunaController::class, 'status'])->name('pengguna.status');
+            Route::post('/pengguna/{user}/reset-password', [PenggunaController::class, 'resetPassword'])->name('pengguna.reset');
         });
 });

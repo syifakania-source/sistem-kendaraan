@@ -1,21 +1,19 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kelola Kendaraan - SiPinjam</title>
+@extends('layouts.app')
+
+@section('title', request()->routeIs('pga.monitoring') ? 'Pantauan Real-time' : 'Kelola Kendaraan')
+
+@push('styles')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', '"Segoe UI"', 'Arial', 'sans-serif'] } } }
-        };
-    </script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-</head>
-<body class="min-h-screen bg-[#FAF7F3] font-sans text-slate-900 antialiased">
+    <style>
+        .halaman-kendaraan {
+            font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+        }
+    </style>
+@endpush
+
+@section('content')
 @php
     $warna = [
         'tersedia'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -50,21 +48,8 @@
     $urlStatus = fn ($s) => rtrim(url()->current() . '?' . http_build_query(array_filter(['q' => request('q'), 'status' => $s])), '?');
 @endphp
 
-{{-- ================= TOPBAR ================= --}}
-<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-    <div class="flex items-center justify-between gap-4 px-6 py-3.5 lg:px-10">
-        <div class="flex items-center gap-3">
-            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F0A862] text-xl text-white"><i class="bi bi-car-front-fill"></i></div>
-            <div class="leading-tight">
-                <h1 class="text-lg font-bold">Kelola Kendaraan</h1>
-                <p class="text-xs text-slate-500">SiPinjam · PT Ciomas Adisatwa</p>
-            </div>
-        </div>
-        <a href="{{ route('pga.dashboard') }}" class="{{ $btnGaris }}"><i class="bi bi-arrow-left"></i> Dasbor</a>
-    </div>
-</header>
-
-<main class="space-y-5 px-6 py-6 lg:px-10">
+{{-- -m-8 meniadakan padding bawaan layout agar latar krem memenuhi area konten --}}
+<div class="halaman-kendaraan -m-8 min-h-screen space-y-5 bg-[#FAF7F3] p-6 text-slate-900 lg:p-8">
 
     {{-- ================= STATISTIK (klik untuk filter) ================= --}}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -87,29 +72,16 @@
         @endforeach
     </div>
 
-    {{-- ================= NOTIFIKASI ================= --}}
-    @if (session('success') || session('error') || session('import_report'))
-        <div class="space-y-3">
-            @if (session('success'))
-                <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                    <i class="bi bi-check-circle-fill mt-0.5 text-emerald-500"></i><span>{{ session('success') }}</span>
-                </div>
-            @endif
-            @if (session('error'))
-                <div class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                    <i class="bi bi-x-circle-fill mt-0.5 text-rose-500"></i><span>{{ session('error') }}</span>
-                </div>
-            @endif
-            @if (session('import_report'))
-                <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    <p class="mb-1 font-semibold"><i class="bi bi-exclamation-circle mr-1"></i>{{ count(session('import_report')) }} baris dilewati:</p>
-                    <ul class="list-disc space-y-0.5 pl-6">
-                        @foreach (array_slice(session('import_report'), 0, 15) as $pesan)
-                            <li>{{ $pesan }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+    {{-- ================= LAPORAN IMPORT =================
+         Notifikasi success/error sudah ditampilkan oleh layout. --}}
+    @if (session('import_report'))
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p class="mb-1 font-semibold"><i class="bi bi-exclamation-circle mr-1"></i>{{ count(session('import_report')) }} baris dilewati:</p>
+            <ul class="list-disc space-y-0.5 pl-6">
+                @foreach (array_slice(session('import_report'), 0, 15) as $pesan)
+                    <li>{{ $pesan }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -252,11 +224,11 @@
             </div>
         @endif
     </section>
-</main>
+</div>
 
 {{-- ================= MODAL TAMBAH ================= --}}
-<div id="modal-add" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-    <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+<div id="modal-add" class="halaman-kendaraan fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+    <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 text-slate-900 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3E6] text-xl text-[#E08A2E]"><i class="bi bi-plus-circle"></i></div>
@@ -279,8 +251,8 @@
 </div>
 
 {{-- ================= MODAL UBAH ================= --}}
-<div id="modal-edit" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-    <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+<div id="modal-edit" class="halaman-kendaraan fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+    <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 text-slate-900 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3E6] text-xl text-[#E08A2E]"><i class="bi bi-pencil-square"></i></div>
@@ -304,8 +276,8 @@
 </div>
 
 {{-- ================= MODAL IMPORT ================= --}}
-<div id="modal-import" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+<div id="modal-import" class="halaman-kendaraan fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl bg-white p-6 text-slate-900 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3E6] text-xl text-[#E08A2E]"><i class="bi bi-file-earmark-spreadsheet"></i></div>
@@ -336,7 +308,9 @@
         </form>
     </div>
 </div>
+@endsection
 
+@push('scripts')
 <script>
     function openModal(id)  { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
     function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
@@ -384,5 +358,4 @@
         openModal('modal-add');
     @endif
 </script>
-</body>
-</html>
+@endpush

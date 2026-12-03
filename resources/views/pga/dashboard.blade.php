@@ -4,32 +4,40 @@
 
 @section('content')
 @php
-    // Data contoh. Ganti dengan data dari database.
-    $stats = [
-        ['label' => 'Menunggu Persetujuan PGA', 'value' => 2, 'icon' => 'bi-hourglass-split'],
-        ['label' => 'Sedang Digunakan',        'value' => 3, 'icon' => 'bi-broadcast'],
-        ['label' => 'Kendaraan Tersedia',       'value' => 5, 'icon' => 'bi-car-front'],
-        ['label' => 'Belum Dikembalikan',       'value' => 1, 'icon' => 'bi-exclamation-circle'],
+    use App\Models\Peminjaman;
+
+    $now = now();
+
+    // Peminjaman yang sudah disetujui dan sudah mulai berjalan
+    $aktif = Peminjaman::disetujui()
+        ->where('waktu_berangkat', '<=', $now)
+        ->orderBy('waktu_kembali')
+        ->get();
+
+    $sedangDigunakan = $aktif->where('waktu_kembali', '>=', $now);
+    $belumKembali    = $aktif->where('waktu_kembali', '<', $now);
+
+    $kartu = [
+        [
+            'label' => 'Menunggu Persetujuan PGA',
+            'value' => $antreanMenunggu ?? Peminjaman::menunggu()->count(),
+            'icon'  => 'bi-hourglass-split',
+            'url'   => route('pga.peminjaman.index', ['status' => 'menunggu']),
+        ],
+        ['label' => 'Sedang Digunakan',  'value' => $sedangDigunakan->count(), 'icon' => 'bi-broadcast'],
+        // $stats datang dari ArmadaStats::ringkasan() lewat route. Sesuaikan kunci 'tersedia' dengan isinya.
+        ['label' => 'Kendaraan Tersedia', 'value' => data_get($stats ?? [], 'tersedia', '-'), 'icon' => 'bi-car-front'],
+        ['label' => 'Belum Dikembalikan', 'value' => $belumKembali->count(), 'icon' => 'bi-exclamation-circle'],
     ];
 
-    $pantauan = [
-        [
-            'kode'           => 'PJ-0011',
-            'kendaraan'      => 'Avanza B 5678 EF',
-            'peminjam'       => 'Andi Pratama',
-            'driver'         => 'Pak Joko',
-            'pemegang_kunci' => 'Andi Pratama',
-            'status'         => 'Sedang Digunakan',
-        ],
-        [
-            'kode'           => 'PJ-0009',
-            'kendaraan'      => 'Innova B 1234 CD',
-            'peminjam'       => 'Rina Marlina',
-            'driver'         => '-',
-            'pemegang_kunci' => 'Rina Marlina',
-            'status'         => 'Menunggu Pengembalian',
-        ],
-    ];
+    $pantauan = $aktif->map(fn ($p) => [
+        'kode'           => $p->kode,
+        'kendaraan'      => $p->kendaraan ?? '-',
+        'peminjam'       => $p->nama,
+        'driver'         => $p->driver ?? '-',
+        'pemegang_kunci' => $p->nama,
+        'status'         => $p->waktu_kembali < $now ? 'Menunggu Pengembalian' : 'Sedang Digunakan',
+    ]);
 
     $badge = [
         'Sedang Digunakan'      => 'bg-orange-100 text-orange-700',
@@ -38,35 +46,37 @@
     ];
 @endphp
 
-<div class="mb-6 flex items-center justify-between">
-    <div>
-        <h2 class="text-lg font-bold">Halo, {{ auth()->user()->name }}</h2>
-        <p class="text-sm text-gray-500">Pantau status kendaraan, pemegang kunci, dan persetujuan tahap 2.</p>
-    </div>
-    <a href="{{ route('pga.monitoring') }}"
-       class="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark">
-        <i class="bi bi-broadcast"></i> Pantauan Real-time
-    </a>
+<div class="mb-6">
+    <h2 class="text-lg font-bold">Halo, {{ auth()->user()->name }}</h2>
+    <p class="text-sm text-gray-500">Pantau status kendaraan, pemegang kunci, dan persetujuan peminjaman.</p>
 </div>
 
 <div class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    @foreach ($stats as $s)
-        <div class="flex items-center gap-4 rounded-xl bg-white p-5 shadow-sm">
-            <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-brand/20 text-2xl text-brand-dark">
-                <i class="bi {{ $s['icon'] }}"></i>
+    @foreach ($kartu as $s)
+        @if (isset($s['url']))
+            <a href="{{ $s['url'] }}" class="flex items-center gap-4 rounded-xl bg-white p-5 shadow-sm transition hover:shadow-md">
+        @else
+            <div class="flex items-center gap-4 rounded-xl bg-white p-5 shadow-sm">
+        @endif
+                <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-brand/20 text-2xl text-brand-dark">
+                    <i class="bi {{ $s['icon'] }}"></i>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold">{{ $s['value'] }}</p>
+                    <p class="text-sm text-gray-500">{{ $s['label'] }}</p>
+                </div>
+        @if (isset($s['url']))
+            </a>
+        @else
             </div>
-            <div>
-                <p class="text-2xl font-bold">{{ $s['value'] }}</p>
-                <p class="text-sm text-gray-500">{{ $s['label'] }}</p>
-            </div>
-        </div>
+        @endif
     @endforeach
 </div>
 
 <div class="rounded-xl bg-white shadow-sm">
     <div class="flex items-center justify-between border-b px-6 py-4">
         <h3 class="font-semibold">Status Kendaraan &amp; Pemegang Kunci Terkini</h3>
-        <a href="{{ route('pga.persetujuan') }}" class="text-sm text-brand-dark hover:underline">Kelola persetujuan</a>
+        <a href="{{ route('pga.peminjaman.index') }}" class="text-sm text-brand-dark hover:underline">Kelola persetujuan</a>
     </div>
 
     <div class="overflow-x-auto">
@@ -82,7 +92,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y">
-                @foreach ($pantauan as $row)
+                @forelse ($pantauan as $row)
                     <tr>
                         <td class="px-6 py-3 font-medium">{{ $row['kode'] }}</td>
                         <td class="px-6 py-3">{{ $row['kendaraan'] }}</td>
@@ -95,7 +105,11 @@
                             </span>
                         </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-gray-400">Belum ada kendaraan yang sedang digunakan.</td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>

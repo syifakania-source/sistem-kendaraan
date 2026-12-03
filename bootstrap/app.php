@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CekAkunAktif;
 use App\Http\Middleware\CheckRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Alias middleware role: ->middleware('role:pga')
         $middleware->alias([
             'role' => CheckRole::class,
+        ]);
+
+        // Akun yang dinonaktifkan Admin PGA otomatis dikeluarkan
+        $middleware->web(append: [
+            CekAkunAktif::class,
         ]);
 
         // Tamu yang membuka halaman terproteksi:

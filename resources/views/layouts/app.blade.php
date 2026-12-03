@@ -13,6 +13,9 @@
         }
     </script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    {{-- CSS tambahan dari tiap halaman (@push('styles')) --}}
+    @stack('styles')
 </head>
 <body class="bg-gray-100 text-gray-800 antialiased">
 <div class="flex min-h-screen">
@@ -63,9 +66,18 @@
                 </div>
             @endif
 
+            @if (session('error'))
+                <div class="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             @yield('content')
         </div>
     </main>
 </div>
+
+{{-- JavaScript tambahan dari tiap halaman (@push('scripts')) --}}
+@stack('scripts')
 </body>
 </html>
