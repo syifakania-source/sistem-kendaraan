@@ -698,7 +698,7 @@
             });
         });
 
-        /* Filter & Pencarian Daftar Pengajuan */
+        /* Filter & Pencarian Daftar Pengajuan  */
         let activePFilter = 'semua';
         function filterDaftarPengajuan() {
             const q = ($('#cariDaftarPengajuan')?.value || '').trim().toLowerCase();

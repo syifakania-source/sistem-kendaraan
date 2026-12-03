@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    {{-- Untuk pengembangan. Jika proyek memakai Vite, ganti dengan @vite(['resources/css/app.css']) --}}
+    {{-- Untuk Pengembangan. Jika proyek memakai Vite, ganti dengan @vite(['resources/css/app.css']) --}}
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -256,7 +256,7 @@
                     </div>
                 </div>
 
-                {{-- Alur Persetujuan --}}
+                {{--  Persetujuan --}}
                 <div class="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm">
                     <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900">
                         <i class="bi bi-diagram-3 text-brand-dark"></i> Alur Persetujuan

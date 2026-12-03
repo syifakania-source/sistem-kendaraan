@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Pga\KendaraanController;
 use App\Support\ArmadaStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -21,6 +23,10 @@ Route::middleware('guest')->group(function () {
     // Peminjam (tujuan QR Code): Cukup NIP
     Route::get('/masuk', [AuthController::class, 'showMasuk'])->name('masuk');
     Route::post('/masuk', [AuthController::class, 'masuk'])->name('masuk.process');
+
+    // Pendaftaran akun pegawai (peran otomatis: karyawan)
+    Route::get('/daftar', [RegisterController::class, 'show'])->name('register');
+    Route::post('/daftar', [RegisterController::class, 'store'])->name('register.process');
 });
 
 // ---------- Sudah login ----------
@@ -178,16 +184,25 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:pga')
         ->prefix('pga')->name('pga.')->group(function () {
 
-            Route::get('/dashboard', fn () => view('pga.dashboard'))->name('dashboard');
+            Route::get('/dashboard', fn () => view('pga.dashboard', [
+                'stats' => ArmadaStats::ringkasan(),
+            ]))->name('dashboard');
 
             Route::get('/persetujuan', fn () => view('placeholder', ['title' => 'Persetujuan Tahap 2']))
                 ->name('persetujuan');
 
-            Route::get('/monitoring', fn () => view('placeholder', ['title' => 'Pantauan Real-time']))
-                ->name('monitoring');
-
-            Route::get('/kendaraan', fn () => view('placeholder', ['title' => 'Data Kendaraan']))
-                ->name('kendaraan');
+            // ----- Kendaraan & pemantauan armada (data dari Excel) -----
+            Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan');
+            Route::get('/monitoring', [KendaraanController::class, 'index'])->name('monitoring');
+            Route::get('/kendaraan/download', [KendaraanController::class, 'download'])->name('kendaraan.download');
+            Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
+            Route::post('/kendaraan/import', [KendaraanController::class, 'import'])->name('kendaraan.import');
+            Route::put('/kendaraan/{kode}', [KendaraanController::class, 'update'])
+                ->name('kendaraan.update')->where('kode', '[A-Za-z0-9_\-]+');
+            Route::patch('/kendaraan/{kode}/status', [KendaraanController::class, 'status'])
+                ->name('kendaraan.status')->where('kode', '[A-Za-z0-9_\-]+');
+            Route::delete('/kendaraan/{kode}', [KendaraanController::class, 'destroy'])
+                ->name('kendaraan.destroy')->where('kode', '[A-Za-z0-9_\-]+');
 
             Route::get('/driver', fn () => view('placeholder', ['title' => 'Data Driver']))
                 ->name('driver');

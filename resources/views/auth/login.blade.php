@@ -6,7 +6,7 @@
     <title>Masuk - SiPinjam</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        :root { --orange: #F0A862; --orange-dark: #E08A2E; --text: #1a1a1a; }
+        :root { --orange: #F0A862; --orange-dark: #E08A2E; --orange-soft: #FEF3E6; --text: #1a1a1a; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body {
             min-height: 100vh; background: var(--orange);
@@ -50,15 +50,55 @@
         }
         .btn:hover { background: var(--orange-dark); }
         .error { background: #fdecea; color: #b3261e; font-size: 14px; padding: 12px 14px; border-radius: 10px; margin-bottom: 20px; }
+        .success { background: #e8f5e9; color: #1b5e20; font-size: 14px; padding: 12px 14px; border-radius: 10px; margin-bottom: 20px; }
         .alt { text-align: center; margin-top: 22px; font-size: 14px; color: #666; }
         .alt a { color: var(--orange-dark); text-decoration: none; }
         .alt a:hover { text-decoration: underline; }
+
+        /* ===== Akun demo ===== */
+        .demo { margin-top: 26px; padding-top: 22px; border-top: 1px solid #e5e5e5; }
+        .demo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .demo-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
+        .demo-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+            border-radius: 999px; background: var(--orange-soft); border: 1px solid var(--orange);
+            color: var(--orange-dark); font-size: 12px; font-weight: 600; white-space: nowrap;
+        }
+        .demo-badge code { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: var(--text); }
+        .demo-list { display: flex; flex-direction: column; gap: 10px; }
+        .demo-item {
+            display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+            padding: 12px 14px; background: #fff; border: 1px solid #ddd; border-radius: 12px;
+            cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
+        }
+        .demo-item:hover { border-color: var(--orange); background: var(--orange-soft); }
+        .demo-item:focus-visible { outline: none; border-color: var(--orange-dark); box-shadow: 0 0 0 3px rgba(240,168,98,.3); }
+        .demo-item.active { border-color: var(--orange-dark); background: var(--orange-soft); }
+        .demo-ico {
+            flex: none; width: 42px; height: 42px; border-radius: 11px; background: var(--orange);
+            display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px;
+        }
+        .demo-info { flex: 1; min-width: 0; }
+        .demo-info strong { display: block; font-size: 15px; color: var(--text); }
+        .demo-info span { display: block; font-size: 13px; color: #666; margin-top: 2px; }
+        .demo-arrow { flex: none; color: var(--orange-dark); font-size: 18px; transition: transform .15s; }
+        .demo-item:hover .demo-arrow { transform: translateX(3px); }
+
+        /* ===== Tautan daftar (di bawah akun demo) ===== */
+        .register-cta { margin-top: 22px; padding-top: 20px; border-top: 1px solid #e5e5e5; text-align: center; font-size: 14px; color: #666; }
+        .register-cta a { color: var(--orange-dark); text-decoration: none; font-weight: 600; }
+        .register-cta a:hover { text-decoration: underline; }
 
         @media (max-width: 480px) {
             .brand { padding: 24px 22px 14px; }
             .intro { padding: 4px 22px 20px; }
             form { padding: 24px 22px 30px; }
             .intro h2 { font-size: 24px; }
+            .demo-head { flex-direction: column; align-items: flex-start; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .demo-item, .demo-arrow { transition: none; }
+            .demo-item:hover .demo-arrow { transform: none; }
         }
     </style>
 </head>
@@ -80,6 +120,10 @@
 
         <form method="POST" action="{{ route('login.process') }}">
             @csrf
+
+            @if (session('status'))
+                <div class="success">{{ session('status') }}</div>
+            @endif
 
             @if ($errors->any())
                 <div class="error">{{ $errors->first() }}</div>
@@ -116,6 +160,46 @@
             <button type="submit" class="btn"><i class="bi bi-box-arrow-in-right"></i> Masuk</button>
 
             <p class="alt">Peminjam? <a href="{{ route('masuk') }}">Masuk dengan NIP</a></p>
+
+            {{-- ===== Akun demo untuk pratinjau =====
+                 Ubah daftar akun & kata sandi di bawah agar sesuai data seeder Anda.
+                 Matikan di produksi: set 'demo_login' => false di config/app.php --}}
+            @if (config('app.demo_login', true))
+                @php
+                    $demoPassword = 'password123';
+                    $demoAccounts = [
+                        ['icon' => 'bi-person',          'name' => 'Peminjam',  'division' => 'Divisi Produksi',        'login' => '100001'],
+                        ['icon' => 'bi-person-check',    'name' => 'Atasan',    'division' => 'Manager Divisi Produksi', 'login' => '200001'],
+                        ['icon' => 'bi-person-gear',     'name' => 'Admin PGA', 'division' => 'PGA Unit',               'login' => '300001'],
+                    ];
+                @endphp
+
+                <div class="demo">
+                    <div class="demo-head">
+                        <p class="demo-title">Akun demo untuk pratinjau</p>
+                        <span class="demo-badge">
+                            <i class="bi bi-key"></i> Kata sandi demo: <code>{{ $demoPassword }}</code>
+                        </span>
+                    </div>
+
+                    <div class="demo-list">
+                        @foreach ($demoAccounts as $acc)
+                            <button type="button" class="demo-item"
+                                    data-login="{{ $acc['login'] }}"
+                                    data-password="{{ $demoPassword }}">
+                                <span class="demo-ico"><i class="bi {{ $acc['icon'] }}"></i></span>
+                                <span class="demo-info">
+                                    <strong>{{ $acc['name'] }}</strong>
+                                    <span>{{ $acc['division'] }}</span>
+                                </span>
+                                <i class="bi bi-chevron-right demo-arrow"></i>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <p class="register-cta">Belum punya akun? <a href="{{ route('register') }}">Daftar akun pegawai</a></p>
         </form>
     </div>
 
@@ -127,6 +211,18 @@
             input.type = show ? 'text' : 'password';
             icon.className = show ? 'bi bi-eye' : 'bi bi-eye-slash';
         }
+
+        document.querySelectorAll('.demo-item').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('login').value = btn.dataset.login;
+                document.getElementById('password').value = btn.dataset.password;
+
+                document.querySelectorAll('.demo-item').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+
+                document.getElementById('login').focus();
+            });
+        });
     </script>
 </body>
 </html>

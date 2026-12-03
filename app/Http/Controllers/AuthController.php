@@ -70,6 +70,16 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! $request->user()->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'login' => 'Akun Anda belum aktif. Hubungi Admin PGA.',
+            ]);
+        }
+
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
@@ -118,6 +128,14 @@ class AuthController extends Controller
 
             throw ValidationException::withMessages([
                 'nip' => 'NIP tidak terdaftar sebagai peminjam.',
+            ]);
+        }
+
+        if (! $user->is_active) {
+            RateLimiter::hit($throttleKey, 60);
+
+            throw ValidationException::withMessages([
+                'nip' => 'Akun Anda belum aktif. Hubungi Admin PGA.',
             ]);
         }
 

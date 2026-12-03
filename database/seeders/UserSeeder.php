@@ -19,7 +19,14 @@ class UserSeeder extends Seeder
         foreach ($users as $data) {
             User::updateOrCreate(
                 ['email' => $data['email']],
-                $data + ['password' => Hash::make('password123')]
+                $data + [
+                    'no_wa' => '081234567890',
+                    'divisi' => $data['role'] === User::ROLE_PGA
+                        ? 'PGA'
+                        : ($data['role'] === User::ROLE_ATASAN ? 'Produksi' : 'Produksi'),
+                    'is_active' => true,
+                    'password' => Hash::make('password123'),
+                ]
             );
         }
     }
