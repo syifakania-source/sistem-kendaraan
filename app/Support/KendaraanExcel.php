@@ -70,6 +70,30 @@ class KendaraanExcel
         ];
     }
 
+    /** Kendaraan berstatus Tersedia, untuk dropdown form peminjam. */
+    public static function tersedia(): array
+    {
+        return array_values(array_filter(self::all(), fn ($r) => $r['status'] === 'tersedia'));
+    }
+
+    /** Cari satu kendaraan berdasarkan kode unit (mis. KND-002). Null jika tidak ada. */
+    public static function cariByKode(string $kode): ?array
+    {
+        foreach (self::all() as $r) {
+            if ($r['kode_unit'] === $kode) {
+                return $r;
+            }
+        }
+
+        return null;
+    }
+
+    /** Label yang disimpan di peminjamen.kendaraan dan ditampilkan ke pengguna. */
+    public static function label(array $r): string
+    {
+        return $r['nama_kendaraan'] . ' · ' . $r['plat_nomor'];
+    }
+
     public static function add(array $data): array
     {
         return self::withLock(function () use ($data) {
@@ -366,4 +390,4 @@ class KendaraanExcel
             fclose($h);
         }
     }
-}
+}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               

@@ -17,6 +17,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'foto',
         'nip',
         'no_wa',
         'divisi',
@@ -62,5 +63,23 @@ class User extends Authenticatable
             self::ROLE_ATASAN => 'Atasan Pemohon',
             default           => 'Peminjam',
         };
+    }
+
+    /** URL foto profil, atau null bila belum ada. Dipakai sebagai $user->foto_url */
+    public function getFotoUrlAttribute(): ?string
+    {
+        return $this->foto ? asset('storage/' . $this->foto) : null;
+    }
+
+    /** Inisial 1-2 huruf dari nama. Dipakai sebagai $user->inisial */
+    public function getInisialAttribute(): string
+    {
+        return mb_strtoupper(
+            collect(explode(' ', trim($this->name)))
+                ->filter()
+                ->take(2)
+                ->map(fn ($w) => mb_substr($w, 0, 1))
+                ->implode('')
+        );
     }
 }

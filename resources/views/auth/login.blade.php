@@ -71,6 +71,7 @@
             padding: 12px 14px; background: #fff; border: 1px solid #ddd; border-radius: 12px;
             cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
         }
+        a.demo-item { text-decoration: none; color: inherit; }
         .demo-item:hover { border-color: var(--orange); background: var(--orange-soft); }
         .demo-item:focus-visible { outline: none; border-color: var(--orange-dark); box-shadow: 0 0 0 3px rgba(240,168,98,.3); }
         .demo-item.active { border-color: var(--orange-dark); background: var(--orange-soft); }
@@ -162,15 +163,16 @@
             <p class="alt">Peminjam? <a href="{{ route('masuk') }}">Masuk dengan NIP</a></p>
 
             {{-- ===== Akun demo untuk pratinjau =====
-                 Ubah daftar akun & kata sandi di bawah agar sesuai data seeder Anda.
+                 NIP harus sama dengan data di tabel users.
+                 Peminjam masuk lewat halaman /masuk (cukup NIP), jadi kartunya berupa tautan.
                  Matikan di produksi: set 'demo_login' => false di config/app.php --}}
             @if (config('app.demo_login', true))
                 @php
                     $demoPassword = 'password123';
                     $demoAccounts = [
-                        ['icon' => 'bi-person',          'name' => 'Peminjam',  'division' => 'Divisi Produksi',        'login' => '100001'],
-                        ['icon' => 'bi-person-check',    'name' => 'Atasan',    'division' => 'Manager Divisi Produksi', 'login' => '200001'],
-                        ['icon' => 'bi-person-gear',     'name' => 'Admin PGA', 'division' => 'PGA Unit',               'login' => '300001'],
+                        ['icon' => 'bi-person',       'name' => 'Peminjam',  'division' => 'Masuk dengan NIP 300001', 'login' => '300001', 'url' => route('masuk')],
+                        ['icon' => 'bi-person-check', 'name' => 'Atasan',    'division' => 'Manager Divisi Produksi', 'login' => '200001'],
+                        ['icon' => 'bi-person-gear',  'name' => 'Admin PGA', 'division' => 'PGA Unit',                'login' => '100001'],
                     ];
                 @endphp
 
@@ -184,16 +186,27 @@
 
                     <div class="demo-list">
                         @foreach ($demoAccounts as $acc)
-                            <button type="button" class="demo-item"
-                                    data-login="{{ $acc['login'] }}"
-                                    data-password="{{ $demoPassword }}">
-                                <span class="demo-ico"><i class="bi {{ $acc['icon'] }}"></i></span>
-                                <span class="demo-info">
-                                    <strong>{{ $acc['name'] }}</strong>
-                                    <span>{{ $acc['division'] }}</span>
-                                </span>
-                                <i class="bi bi-chevron-right demo-arrow"></i>
-                            </button>
+                            @if (isset($acc['url']))
+                                <a href="{{ $acc['url'] }}" class="demo-item">
+                                    <span class="demo-ico"><i class="bi {{ $acc['icon'] }}"></i></span>
+                                    <span class="demo-info">
+                                        <strong>{{ $acc['name'] }}</strong>
+                                        <span>{{ $acc['division'] }}</span>
+                                    </span>
+                                    <i class="bi bi-box-arrow-up-right demo-arrow"></i>
+                                </a>
+                            @else
+                                <button type="button" class="demo-item"
+                                        data-login="{{ $acc['login'] }}"
+                                        data-password="{{ $demoPassword }}">
+                                    <span class="demo-ico"><i class="bi {{ $acc['icon'] }}"></i></span>
+                                    <span class="demo-info">
+                                        <strong>{{ $acc['name'] }}</strong>
+                                        <span>{{ $acc['division'] }}</span>
+                                    </span>
+                                    <i class="bi bi-chevron-right demo-arrow"></i>
+                                </button>
+                            @endif
                         @endforeach
                     </div>
                 </div>
@@ -212,12 +225,12 @@
             icon.className = show ? 'bi bi-eye' : 'bi bi-eye-slash';
         }
 
-        document.querySelectorAll('.demo-item').forEach(function (btn) {
+        document.querySelectorAll('button.demo-item').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 document.getElementById('login').value = btn.dataset.login;
                 document.getElementById('password').value = btn.dataset.password;
 
-                document.querySelectorAll('.demo-item').forEach(function (b) { b.classList.remove('active'); });
+                document.querySelectorAll('button.demo-item').forEach(function (b) { b.classList.remove('active'); });
                 btn.classList.add('active');
 
                 document.getElementById('login').focus();

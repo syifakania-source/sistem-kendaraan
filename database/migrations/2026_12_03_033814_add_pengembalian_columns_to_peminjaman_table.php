@@ -6,23 +6,32 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('peminjaman', function (Blueprint $table) {
-            //
+        Schema::table('peminjamen', function (Blueprint $table) {
+            if (! Schema::hasColumn('peminjamen', 'kendaraan_kode')) {
+                $table->string('kendaraan_kode', 20)->nullable();
+            }
+            if (! Schema::hasColumn('peminjamen', 'dikembalikan_at')) {
+                $table->timestamp('dikembalikan_at')->nullable();
+            }
+            if (! Schema::hasColumn('peminjamen', 'catatan_kondisi')) {
+                $table->text('catatan_kondisi')->nullable();
+            }
+            if (! Schema::hasColumn('peminjamen', 'dikembalikan_dicatat_oleh')) {
+                $table->unsignedBigInteger('dikembalikan_dicatat_oleh')->nullable();
+            }
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('peminjaman', function (Blueprint $table) {
-            //
+        Schema::table('peminjamen', function (Blueprint $table) {
+            foreach (['dikembalikan_dicatat_oleh', 'catatan_kondisi', 'dikembalikan_at'] as $kolom) {
+                if (Schema::hasColumn('peminjamen', $kolom)) {
+                    $table->dropColumn($kolom);
+                }
+            }
         });
     }
 };

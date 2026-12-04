@@ -5,7 +5,9 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Peminjam\PengajuanController;
 use App\Http\Controllers\Pga\KendaraanController;
 use App\Http\Controllers\Pga\PeminjamanController;
+use App\Http\Controllers\Pga\PengembalianController;
 use App\Http\Controllers\Pga\PenggunaController;
+use App\Http\Controllers\ProfilController;
 use App\Support\ArmadaStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -36,6 +38,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Profil sendiri (nama, email, foto) - berlaku untuk semua peran
+    Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
 
     // Pintu masuk umum: lempar ke dashboard sesuai role
     Route::get('/beranda', function () {
@@ -118,7 +123,7 @@ Route::middleware('auth')->group(function () {
         });
 
     // =====================================================
-    // PGA (Approval, alokasi unit & driver, administrasi)
+    // PGA (Approval, kendaraan, pengembalian, administrasi)
     // =====================================================
     Route::middleware('role:pga')
         ->prefix('pga')->name('pga.')->group(function () {
@@ -147,8 +152,9 @@ Route::middleware('auth')->group(function () {
             Route::delete('/kendaraan/{kode}', [KendaraanController::class, 'destroy'])
                 ->name('kendaraan.destroy')->where('kode', '[A-Za-z0-9_\-]+');
 
-            Route::get('/driver', fn () => view('placeholder', ['title' => 'Data Driver']))
-                ->name('driver');
+            // ----- Pengembalian (konfirmasi kendaraan kembali) -----
+            Route::get('/pengembalian', [PengembalianController::class, 'index'])->name('pengembalian');
+            Route::post('/pengembalian/{peminjaman}', [PengembalianController::class, 'store'])->name('pengembalian.store');
 
             Route::get('/laporan', fn () => view('placeholder', ['title' => 'Laporan']))
                 ->name('laporan');

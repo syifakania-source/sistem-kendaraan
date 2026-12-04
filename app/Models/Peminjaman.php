@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 class Peminjaman extends Model
@@ -14,6 +15,7 @@ class Peminjaman extends Model
         'waktu_berangkat' => 'datetime',
         'waktu_kembali'   => 'datetime',
         'diproses_at'     => 'datetime',
+        'dikembalikan_at' => 'datetime',
     ];
 
     public function user()    { return $this->belongsTo(User::class, 'user_id'); }
@@ -22,10 +24,51 @@ class Peminjaman extends Model
     public function scopeMenunggu($q)  { return $q->where('status', 'menunggu'); }
     public function scopeDisetujui($q) { return $q->where('status', 'disetujui'); }
 
+    /**
+     * SUMBER TUNGGAL "belum dikembalikan": sudah di-ACC PGA dan belum
+     * dikonfirmasi kembali. Langsung masuk daftar Pengembalian begitu di-ACC.
+     * Dipakai oleh dashboard, badge, dan halaman Pengembalian.
+     */
+    public function scopeBelumDikembalikan($q)
+    {
+        return $q->disetujui()->whereNull('dikembalikan_at');
+    }
+
     // Kode tampilan, mis. PMJ-2026-0007
     public function getKodeAttribute(): string
     {
         return 'PMJ-' . $this->created_at->format('Y') . '-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /** terlambat | jatuh_tempo | sesuai_jadwal (dibaca dari waktu_kembali vs sekarang) */
+    public function getStatusJadwalAttribute(): string
+    {
+        if ($this->waktu_kembali->isPast()) {
+            return 'terlambat';
+        }
+
+        return $this->waktu_kembali->isToday() ? 'jatuh_tempo' : 'sesuai_jadwal';
+    }
+
+    public function getSudahBerangkatAttribute(): bool
+    {
+        return $this->waktu_berangkat->lte(now());
+    }
+
+    /** Label, warna, dan keterangan selisih waktu untuk tampilan. */
+    public function getJadwalMetaAttribute(): array
+    {
+        $selisih = $this->waktu_kembali->copy()->locale('id')->diffForHumans([
+            'parts'  => 2,
+            'join'   => ' ',
+            'syntax' => CarbonInterface::DIFF_ABSOLUTE,
+        ]);
+
+        return match ($this->status_jadwal) {
+            'terlambat'   => ['label' => 'Terlambat',            'keterangan' => "Lewat {$selisih}", 'warna' => 'bg-red-100 text-red-700',         'icon' => 'bi-exclamation-triangle-fill'],
+            'jatuh_tempo' => ['label' => 'Jatuh tempo hari ini', 'keterangan' => "Sisa {$selisih}",  'warna' => 'bg-amber-100 text-amber-700',     'icon' => 'bi-alarm-fill'],
+            default       => ['label' => 'Sesuai jadwal',        'keterangan' => "Sisa {$selisih}",  'warna' => 'bg-emerald-100 text-emerald-700', 'icon' => 'bi-check-circle-fill'],
+        };
     }
 
     /**
@@ -78,6 +121,7 @@ class Peminjaman extends Model
         $status = match ($this->status) {
             'disetujui' => ['label' => 'Disetujui PGA', 'kategori' => 'disetujui', 'dot' => 'bg-emerald-500', 'warna' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
             'ditolak'   => ['label' => 'Ditolak PGA',   'kategori' => 'ditolak',   'dot' => 'bg-rose-500',    'warna' => 'bg-rose-50 text-rose-700 border-rose-200'],
+            'selesai'   => ['label' => 'Dikembalikan',  'kategori' => 'selesai',   'dot' => 'bg-sky-500',     'warna' => 'bg-sky-50 text-sky-700 border-sky-200'],
             default     => ['label' => 'Menunggu PGA',  'kategori' => 'menunggu',  'dot' => 'bg-amber-500',   'warna' => 'bg-amber-50 text-amber-800 border-amber-200'],
         };
 

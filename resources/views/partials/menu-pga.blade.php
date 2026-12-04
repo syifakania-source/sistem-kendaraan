@@ -6,7 +6,7 @@
     @endif
 </x-nav-link>
 <x-nav-link :href="route('pga.kendaraan')" icon="bi-car-front" :active="request()->routeIs('pga.kendaraan*')">Kendaraan</x-nav-link>
-<x-nav-link :href="route('pga.driver')" icon="bi-person-badge" :active="request()->routeIs('pga.driver')">Driver</x-nav-link>
+<x-nav-link :href="route('pga.pengembalian')" icon="bi-arrow-return-left" :active="request()->routeIs('pga.pengembalian*')">Pengembalian</x-nav-link>
 <x-nav-link :href="route('pga.laporan')" icon="bi-file-earmark-bar-graph" :active="request()->routeIs('pga.laporan')">Laporan</x-nav-link>
 
 <p class="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-white/70">Administrasi</p>
